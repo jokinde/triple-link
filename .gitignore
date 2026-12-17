@@ -6,3 +6,10 @@ zig-cache/
 out/
 out-test/
 out-daw/
+out-store1/
+out-store2/
+out-store-control/
+out-solo/
+out-arm/
+store-test/
+store-fresh/

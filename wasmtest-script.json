@@ -1,1 +1,1 @@
-{"seconds":4.5,"steps":[{"ev":[3,23,1,0],"t":0.1},{"shot":"seq-playing","t":0.2},{"ev":[1,5,1,0.8],"t":2.1},{"shot":"seq-pad-toggle","t":2.2},{"ev":[3,22,1,0],"t":4.0},{"shot":"seq-stopped","t":4.2}]}
+{"seconds":5,"steps":[{"ev":[3,23,1,0],"t":0.1},{"shot":"seq-playing","t":0.3},{"ev":[1,5,1,0.8],"t":1.1},{"shot":"seq-pad-toggle","t":1.3},{"ev":[3,3,1,0],"t":2.1},{"shot":"seq-mutated","t":2.3},{"ev":[3,10,1,0],"t":3.1},{"shot":"sound-page","t":3.3},{"ev":[3,22,1,0],"t":4.4},{"shot":"seq-stopped","t":4.6}]}
