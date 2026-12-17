@@ -596,8 +596,8 @@ void vibe_on_event(const vibe_event *e) {
   }
   if (e->type == VIBE_EV_STAGE && e->id == VIBE_STAGE_DOWN) {   /* stage tap: toggle that step */
     int x = VIBE_STAGE_X(e), y = VIBE_STAGE_Y(e);
-    if (x >= 96 && x < 960) {
-      int s = (x - 96) / 54;
+    if (x >= 150 && x < 950) {
+      int s = (x - 150) / 50;
       for (int t = 0; t < NTRACK; t++) {
         int ly = 116 + t * 128;
         if (y >= ly && y < ly + 92 && s >= 0 && s < NSTEPS) {
@@ -896,14 +896,14 @@ void vibe_on_stage(uint16_t *fb, int w, int h) {
     if (vibe_param_get(track_param(t, 4)) > 0.5f) buf_cat(buf, "A");
     if (buf[0]) vg_text(buf, 16, y + 64, VG_SMALL | VG_X2, 0xFFD23F, VG_LEFT);
     for (int s = 0; s < NSTEPS; s++) {
-      int x = 96 + s * 54;
+      int x = 150 + s * 50;
       int on = (pat[pat_front][t] >> s) & 1u;
       uint32_t c = on ? (muted ? vg_mix(TRKCOL[t], COL_BG, 0.65f) : TRKCOL[t]) : (s % 4 == 0 ? 0x2B3644 : COL_CELL);
-      vg_round(x, y, 50, 92, 6, c);
-      if (cur_playing && s == cur_step) vg_frame(x - 2, y - 2, 54, 96, 3, 0xFFFFFF);
-      if (t == 0 && s % 4 == 0) vg_text(vg_itoa(s / 4 + 1, num), x + 25, y - 22, VG_SMALL | VG_X2, COL_DIM, VG_CENTER);
+      vg_round(x, y, 46, 92, 6, c);
+      if (cur_playing && s == cur_step) vg_frame(x - 2, y - 2, 50, 96, 3, 0xFFFFFF);
+      if (t == 0 && s % 4 == 0) vg_text(vg_itoa(s / 4 + 1, num), x + 23, y - 32, VG_SMALL | VG_X2, COL_DIM, VG_CENTER);
     }
-    if (t == sel) vg_frame(92, y - 4, 868, 100, 2, COL_TXT);
+    if (t == sel) vg_frame(146, y - 4, 808, 100, 2, COL_TXT);
   }
   vg_text("Tap a lane to toggle a step - pads and display do everything", 24, 508, VG_SMALL | VG_X2, COL_DIM, VG_LEFT);
 }

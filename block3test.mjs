@@ -137,7 +137,7 @@ dawOn = false;
 const tE = B * block / sr;
 ev(3, 23, 1);                               // PLAY (own clock)
 run(0.1);
-ev(19, 0, 1, (116 + 2 * 128 + 40) * 4096 + (96 + 2 * 54 + 25));   // stage DOWN on C lane step 2
+ev(19, 0, 1, (116 + 2 * 128 + 40) * 4096 + (150 + 2 * 50 + 23));   // stage DOWN on C lane step 2
 run(2.1);
 const cOn = noteOns(11, tE);
 const nearC2 = cOn.filter(m => Math.abs(m.t - (tE + 2 * 0.125)) < 0.07 || Math.abs(m.t - (tE + 2 * 0.125 + 2)) < 0.07);
