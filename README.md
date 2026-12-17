@@ -15,6 +15,36 @@ Licencia: **AGPL-3.0-or-later**. Construido con el VIBE FM SDK (Apache-2.0).
 
 ## Estado
 
+**0.3.0 (bloque 3, el «extra VIBE»).** Sobre la 0.2.0 añade:
+
+- **Pads 8×8 (Launchpad)**: en una rejilla 8×8 los pads son el
+  instrumento entero — filas 0–5, los tres patrones (dos filas de 8 pasos
+  por FM-1; tocar un paso lo conmuta y selecciona su pista); fila 6,
+  play/stop, mutar A/B/C, mute A/B/C y reset; fila 7, seleccionar pista,
+  solo A/B/C, arm de la seleccionada y guardar. Los LED de los 64 pads
+  reflejan pasos, playhead (blanco) y estado de los controles. En los 16
+  pads base nada cambia (conmutan los pasos de la pista seleccionada).
+- **Stage 960×540 de directo**: carriles con canal y distintivos M/S/A,
+  compás.pulso, estado de la sesión Link (LEAD/FOLLOW) y marco de la pista
+  seleccionada; tocar un carril en el stage conmuta ese paso.
+- **Link líder conmutable** (`link_lead`, activado por defecto): con él
+  activo, PLAY/STOP/TEMPO también lideran la sesión Link; desactivado, se
+  quedan en local. Las peticiones a la sesión solo salen de acciones del
+  usuario, nunca por su cuenta.
+- **Strum por audio-in** (`strum`, desactivado por defecto): un ataque en
+  IN 1 toca la siguiente nota de un arpegio menor en el FM-1 seleccionado
+  (con su voz interna); rasguea una guitarra y el FM-1 responde.
+
+Verificado con `vibe-check` PASSED (stage: frame más lento 1,6 ms;
+Storage: reinicio con su archivo de 79 bytes) y `wasmtest` + arnés del
+bloque 3 (`block3test.mjs`, 15 comprobaciones): pads 8×8 (toggle en B
+paso 6 → nota en CH7; playhead blanco recorriendo 14 pads; LED de mute),
+Link líder (0 peticiones sin acción del usuario; PLAY pide play=1; el
+encoder de tempo pide tempo; con `link_lead` apagado, STOP no pide nada),
+stage tap (C paso 3 → CH11), strum (4 ataques → 4 notas del arpegio
+60·63·67·72 en CH11; silencio y strum apagado → 0 notas) y regresión
+completa de la 0.2.0 (notas CH5/7/11, persistencia, solo, arm, DAW).
+
 **0.2.0 (bloque 2).** Secuenciador de 3 pistas × 16 pasos con reloj propio o
 del anfitrión, swing, gate y densidad por pista; mezclador completo
 (nivel/pan/mute/**solo**/**arm** por FM-1, parámetros `mix_*` del SDK 11);
@@ -24,8 +54,7 @@ limitado tras cada edición); **Editor del DAW** con una tarjeta por grupo
 (GLOBAL / TRACKS / MIXER), la curva del patrón seleccionado dibujable con el
 ratón y botones MUTATE / RESET / SAVE; **mutaciones** en vivo (F4 o los pads
 extra de una rejilla mayor) y vuelta a los patrones por defecto (F5).
-Pendiente: motor FM, pads 8×8 completos (Launchpad) y audio-in
-«strum-to-advance».
+Pendiente: motor FM de 8 voces.
 
 Verificado con `vibe-check` PASSED (Storage: reinicio con su archivo de 77
 bytes sin errores; Editor: 3 tarjetas, curva dibujable y 3 botones) y
