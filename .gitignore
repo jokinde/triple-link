@@ -1,0 +1,8 @@
+build/
+*.wasm
+*.zip
+.zig-cache/
+zig-cache/
+out/
+out-test/
+out-daw/
