@@ -107,7 +107,7 @@ peak = 0; const m1 = midi.length;
 run(3);
 const offPeak = peak, offNotes = midi.slice(m1).filter(m => (m.bytes[0] & 0xF0) === 0x90 && m.bytes[2] > 0).length;
 check('P2 preview off: audio silent, MIDI unchanged', offPeak < 0.001 && offNotes === onNotes, { offPeak, offNotes, onNotes });
-ev(19, 0, 1, 76 * 4096 + 836);              // stage PREVIEW button tap (x=836,y=76)
+ev(19, 0, 1, 510 * 4096 + 836);              // stage PREVIEW button tap (x=836,y=76)
 run(0.2); peak = 0;
 run(2);
 check('P3 stage button toggles preview back on', peak > 0.1, { peak });

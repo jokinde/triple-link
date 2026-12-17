@@ -603,7 +603,7 @@ void vibe_on_event(const vibe_event *e) {
   }
   if (e->type == VIBE_EV_STAGE && e->id == VIBE_STAGE_DOWN) {   /* stage tap: toggle that step */
     int x = VIBE_STAGE_X(e), y = VIBE_STAGE_Y(e);
-    if (x >= 736 && x < 936 && y >= 58 && y < 94) {   /* stage PREVIEW button */
+    if (x >= 736 && x < 936 && y >= 492 && y < 528) {   /* stage PREVIEW button */
       vibe_param_set(P_PREVIEW, preview_on() ? 0.0f : 1.0f);
       store_dirty = 1;
     } else if (x >= 150 && x < 950) {
@@ -888,9 +888,9 @@ void vibe_on_stage(uint16_t *fb, int w, int h) {
   if (!preview_on()) buf_cat(buf, " - PREVIEW OFF");
   if (grid8()) buf_cat(buf, " - PADS 8X8");
   vg_text(buf, 24, 62, VG_MED | VG_X2, COL_DIM, VG_LEFT);
-  vg_round(736, 58, 200, 36, 6, preview_on() ? 0x2B3644 : COL_CELL);
-  vg_frame(736, 58, 200, 36, 2, preview_on() ? COL_ACC : COL_DIM);
-  vg_text(preview_on() ? "PREVIEW ON" : "PREVIEW OFF", 836, 66, VG_SMALL | VG_X2, preview_on() ? COL_TXT : COL_DIM, VG_CENTER);
+  vg_round(736, 492, 200, 36, 6, preview_on() ? 0x2B3644 : COL_CELL);
+  vg_frame(736, 492, 200, 36, 2, preview_on() ? COL_ACC : COL_DIM);
+  vg_text(preview_on() ? "PREVIEW ON" : "PREVIEW OFF", 836, 500, VG_SMALL | VG_X2, preview_on() ? COL_TXT : COL_DIM, VG_CENTER);
   int mute3[NTRACK], solo3[NTRACK];
   for (int i = 0; i < NTRACK; i++) {
     mute3[i] = vibe_param_get(track_param(i, 2)) > 0.5f;
