@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later
- * TRIPLE LINK 0.3.0 - conductor for three M-VAVE FM-1 units.
+ * TRIPLE LINK 0.3.1 - conductor for three M-VAVE FM-1 units.
  *
  * A VIBE FM firmware (plain C, one file): three 16-step sequencer tracks
  * send MIDI out on the channel pairs 5/6, 7/8 and 11/12 (notes + CC7/CC10
@@ -64,7 +64,7 @@ enum {
   P_MIX1_LEVEL, P_MIX1_PAN, P_MIX1_MUTE, P_MIX1_SOLO, P_MIX1_ARM,
   P_MIX2_LEVEL, P_MIX2_PAN, P_MIX2_MUTE, P_MIX2_SOLO, P_MIX2_ARM,
   P_MIX3_LEVEL, P_MIX3_PAN, P_MIX3_MUTE, P_MIX3_SOLO, P_MIX3_ARM,
-  P_MIX_SELECT, P_LINK_LEAD, P_STRUM, P_COUNT
+  P_MIX_SELECT, P_LINK_LEAD, P_STRUM, P_PREVIEW, P_COUNT
 };
 static const char *const CH_CHOICES[3] = { "5/6", "7/8", "11/12" };
 static const vibe_param PARAMS[P_COUNT] = {
@@ -95,7 +95,8 @@ static const vibe_param PARAMS[P_COUNT] = {
   { "mix_3_arm",   "FM-1 C arm",   0,   1,   0, "",    2, 0 },
   { "mix_select",  "Track",        1,   3,   1, "",    3, 0 },
   { "link_lead",   "Link lead",    0,   1,   1, "",    2, 0 },
-  { "strum",       "Strum in",     0,   1,   0, "",    2, 0 }
+  { "strum",       "Strum in",     0,   1,   0, "",    2, 0 },
+  { "preview",     "Preview sound", 0,  1,   1, "",    2, 0 }
 };
 static const char *const GROUPS[P_COUNT] = {
   "GLOBAL", "GLOBAL", "GLOBAL", "GLOBAL",
@@ -104,7 +105,7 @@ static const char *const GROUPS[P_COUNT] = {
   "MIXER", "MIXER", "MIXER", "MIXER", "MIXER",
   "MIXER", "MIXER", "MIXER", "MIXER", "MIXER",
   "MIXER", "MIXER", "MIXER", "MIXER", "MIXER",
-  "MIXER", "GLOBAL", "GLOBAL"
+  "MIXER", "GLOBAL", "GLOBAL", "GLOBAL"
 };
 
 /* ---------- musical data ---------- */
@@ -161,6 +162,7 @@ static const char *const HELP[] = {
   "PADS 8X8", "rows: 3 patterns / transport+mutate+mute / select+solo+arm+save",
   "LINK LEAD", "GLOBAL: PLAY/STOP/TEMPO lead a Link session (your presses only)",
   "STRUM IN", "GLOBAL: an onset on IN 1 plays the next arp note",
+  "PREVIEW", "GLOBAL: internal preview voices on/off (off = FM-1 only, stage button too)",
   "ENC 1-4", "tempo / root / density / gate",
   "A / B", "select FM-1 A, B or C",
   "F1-F3", "mute FM-1 A, B, C",
@@ -200,6 +202,7 @@ static int grid8(void) {                             /* SDK 20: an 8x8 pad grid 
   return dev.pad_cols == 8 && dev.pad_rows == 8 && dev.pads >= 64;
 }
 static int link_lead(void) { return vibe_param_get(P_LINK_LEAD) > 0.5f; }
+static int preview_on(void) { return vibe_param_get(P_PREVIEW) > 0.5f; }
 static int track_param(int t, int kind) {            /* kind: 0 level, 1 pan, 2 mute, 3 solo, 4 arm */
   return P_MIX1_LEVEL + t * 5 + kind;
 }
@@ -260,7 +263,7 @@ static void fire_step(long long k, int frame, const uint16_t *pat_cur,
     vibe_midi_send_at((uint8_t)(0x90 | ch[t]), (uint8_t)note, (uint8_t)vel, frame);
     act_note[t] = note;
     act_off[t] = (double)sample_pos + (double)frame + (double)gate * step_len;
-    voice_trigger(note, (float)vel / 127.0f * lvl[t], pan[t], t);
+    if (preview_on()) voice_trigger(note, (float)vel / 127.0f * lvl[t], pan[t], t);
   }
 }
 
@@ -311,7 +314,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames) {
   while (q_tail != q_head) {                                         /* key previews from the control flow */
     VIBE_ACQUIRE();
     int i = q_tail & 15;
-    voice_trigger(q_note[i], q_vel[i], 0.0f, -1);
+    if (preview_on()) voice_trigger(q_note[i], q_vel[i], 0.0f, -1);
     q_tail++;
   }
 
@@ -339,7 +342,7 @@ void vibe_on_audio(const float *in, float *out_l, float *out_r, int frames) {
             vibe_midi_send_at((uint8_t)(0x90 | ch[sel]), (uint8_t)note, (uint8_t)vel, f);
             strum_note = note; strum_ch = ch[sel];
             strum_off_at = now + 0.18 * (double)sr_g;
-            voice_trigger(note, (float)vel / 127.0f * lvl[sel], pan[sel], sel);
+            if (preview_on()) voice_trigger(note, (float)vel / 127.0f * lvl[sel], pan[sel], sel);
           }
         }
       }
@@ -403,7 +406,7 @@ static uint16_t get_u16(int off) { return (uint16_t)(store_buf[off] | (store_buf
 static float get_f32(int off) { union { float f; uint8_t b[4]; } u; for (int i = 0; i < 4; i++) u.b[i] = store_buf[off + i]; return u.f; }
 /* layout: "TLK1" ver | pat[3] u16 | tempo root gate swing f32 | den[3] lvl[3] pan[3] f32 | ch[3] | mute/solo/arm[9] | select | v2: link_lead strum */
 static void save_state(void) {
-  store_buf[0] = 'T'; store_buf[1] = 'L'; store_buf[2] = 'K'; store_buf[3] = '1'; store_buf[4] = 2;
+  store_buf[0] = 'T'; store_buf[1] = 'L'; store_buf[2] = 'K'; store_buf[3] = '1'; store_buf[4] = 3;
   for (int t = 0; t < NTRACK; t++) put_u16(6 + t * 2, pat[pat_front][t]);
   put_f32(12, vibe_param_get(P_TEMPO)); put_f32(16, vibe_param_get(P_ROOT));
   put_f32(20, vibe_param_get(P_GATE)); put_f32(24, vibe_param_get(P_SWING));
@@ -419,7 +422,8 @@ static void save_state(void) {
   store_buf[76] = (uint8_t)(int)(vibe_param_get(P_MIX_SELECT) + 0.5f);
   store_buf[77] = link_lead() ? 1 : 0;
   store_buf[78] = vibe_param_get(P_STRUM) > 0.5f ? 1 : 0;
-  vibe_store_write(STORE_NAME, store_buf, 79);
+  store_buf[79] = vibe_param_get(P_PREVIEW) > 0.5f ? 1 : 0;
+  vibe_store_write(STORE_NAME, store_buf, 80);
   store_dirty = 0;
 }
 static int load_state(void) {
@@ -441,6 +445,7 @@ static int load_state(void) {
   if (store_buf[4] >= 2 && n >= 79) {                /* v2 fields; a v1 file keeps the defaults */
     vibe_param_set(P_LINK_LEAD, store_buf[77] ? 1.0f : 0.0f);
     vibe_param_set(P_STRUM, store_buf[78] ? 1.0f : 0.0f);
+    if (store_buf[4] >= 3 && n >= 80) vibe_param_set(P_PREVIEW, store_buf[79] ? 1.0f : 0.0f);
   }
   return 1;
 }
@@ -456,7 +461,7 @@ static void mutate_track(int t) {
 
 /* ---------- the DAW Editor (SDK 9/15, declarative) ---------- */
 static const vibe_card CARDS[] = {
-  { "GLOBAL", 6, "tempo, root, gate, swing, Link lead, strum in" },
+  { "GLOBAL", 7, "tempo, root, gate, swing, Link lead, strum in, preview" },
   { "TRACKS", 8, "channel pair + density per FM-1 - the curve is the selected pattern, draw it" },
   { "MIXER", 12, "level, pan, mute, solo, arm per FM-1" }
 };
@@ -483,6 +488,7 @@ static void editor_setup(void) {
   vibe_editor_control(P_MIX_SELECT, VIBE_CTL_MENU);
   vibe_editor_control(P_LINK_LEAD, VIBE_CTL_TOGGLE);
   vibe_editor_control(P_STRUM, VIBE_CTL_TOGGLE);
+  vibe_editor_control(P_PREVIEW, VIBE_CTL_TOGGLE);
   for (int t = 0; t < NTRACK; t++) {
     vibe_editor_control(P_CH1 + t, VIBE_CTL_MENU);
     vibe_editor_control(P_DEN1 + t, VIBE_CTL_SLIDER);
@@ -503,6 +509,7 @@ static void editor_setup(void) {
   vibe_param_help(P_MIX1_ARM, "Armed: every active step sounds (density bypassed) with an accent boost.");
   vibe_param_help(P_LINK_LEAD, "On: PLAY / STOP / TEMPO also lead a Link session. Off: they stay local. Asks only ever come from your presses.");
   vibe_param_help(P_STRUM, "On: an onset on IN 1 plays the next note of a minor arpeggio on the selected FM-1.");
+  vibe_param_help(P_PREVIEW, "On: the internal preview voices sound every step. Off: silent here, only your FM-1s sound (MIDI out unchanged).");
 }
 static void ask_play(int playing) {
   if (link_lead() && vibe_transport()->has) vibe_transport_ask_play(playing);  /* Link session (SDK 31), user press only */
@@ -539,7 +546,7 @@ void vibe_on_init(float sample_rate) {
   vf_clicks(1);
   vibe_request(VIBE_REQ_AUDIO_INPUT);                /* IN 1 for STRUM (in stays NULL while off) */
   vibe_stage(stage_fb, 960, 540, 0x0B0F14, 0);
-  vibe_log("TRIPLE LINK 0.3.0");
+  vibe_log("TRIPLE LINK 0.3.1");
 }
 
 void vibe_on_event(const vibe_event *e) {
@@ -596,7 +603,10 @@ void vibe_on_event(const vibe_event *e) {
   }
   if (e->type == VIBE_EV_STAGE && e->id == VIBE_STAGE_DOWN) {   /* stage tap: toggle that step */
     int x = VIBE_STAGE_X(e), y = VIBE_STAGE_Y(e);
-    if (x >= 150 && x < 950) {
+    if (x >= 736 && x < 936 && y >= 58 && y < 94) {   /* stage PREVIEW button */
+      vibe_param_set(P_PREVIEW, preview_on() ? 0.0f : 1.0f);
+      store_dirty = 1;
+    } else if (x >= 150 && x < 950) {
       int s = (x - 150) / 50;
       for (int t = 0; t < NTRACK; t++) {
         int ly = 116 + t * 128;
@@ -875,8 +885,12 @@ void vibe_on_stage(uint16_t *fb, int w, int h) {
   buf_cat(buf, cur_host ? "LINK SESSION" : "OWN CLOCK");
   buf_cat(buf, link_lead() ? " - LEAD" : " - FOLLOW");
   if (vibe_param_get(P_STRUM) > 0.5f) buf_cat(buf, " - STRUM IN");
+  if (!preview_on()) buf_cat(buf, " - PREVIEW OFF");
   if (grid8()) buf_cat(buf, " - PADS 8X8");
   vg_text(buf, 24, 62, VG_MED | VG_X2, COL_DIM, VG_LEFT);
+  vg_round(736, 58, 200, 36, 6, preview_on() ? 0x2B3644 : COL_CELL);
+  vg_frame(736, 58, 200, 36, 2, preview_on() ? COL_ACC : COL_DIM);
+  vg_text(preview_on() ? "PREVIEW ON" : "PREVIEW OFF", 836, 66, VG_SMALL | VG_X2, preview_on() ? COL_TXT : COL_DIM, VG_CENTER);
   int mute3[NTRACK], solo3[NTRACK];
   for (int i = 0; i < NTRACK; i++) {
     mute3[i] = vibe_param_get(track_param(i, 2)) > 0.5f;
